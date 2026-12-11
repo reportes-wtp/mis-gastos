@@ -319,6 +319,7 @@ td.ac button{min-height:36px;padding:0 10px;font-size:14px;margin-left:4px}
   <div class="pres" id="pres"></div>
   <h3 style="margin-top:30px;font-size:20px">Respaldo</h3>
   <p class="mute">Guarda una copia de todos tus ingresos, gastos y ajustes. Para pasar tus datos a otro celular o navegador, importa ese archivo allá.</p>
+  <p id="restW" hidden style="margin:0 0 12px"><button type="button" id="rest" style="border-color:var(--c)">Deshacer la última importación</button></p>
   <div class="btns"><button type="button" id="exp">Descargar respaldo</button><label class="btn-like" style="display:inline-flex;align-items:center;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg3);padding:0 16px;cursor:pointer">Importar respaldo<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
 </div></section>
 <style>
@@ -691,14 +692,25 @@ $("exp").onclick=async()=>{
   try{const u=URL.createObjectURL(new Blob([t],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download="respaldo-mis-gastos-"+hoy()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(e){}
   try{await navigator.clipboard.writeText(t);toast("Respaldo descargado (y copiado al portapapeles).")}catch(e){toast("Respaldo descargado.")}
 };
+try{$("restW").hidden=!localStorage.getItem("misgastos_antes_import")}catch(e){}
+$("rest").onclick=async()=>{let p=null;try{p=JSON.parse(localStorage.getItem("misgastos_antes_import")||"null")}catch(e){}if(!p)return;
+  if(borrar.rs!==1){borrar.rs=1;toast(`Pulsa otra vez para volver a como estaba antes de importar (${p.fecha}).`);setTimeout(()=>borrar.rs=0,6000);return}borrar.rs=0;
+  const ids=new Set((p.gastos||[]).map(m=>m.id));
+  if(local){movs=limpiar(p.gastos||[]);cargarCfg(p.cfg||{});saveLocal()}
+  else{for(const m of movs.filter(m=>!ids.has(m.id)))await borrarDirecto(m.id);cargarCfg(p.cfg||{});cfgLoaded=true;guardarCfg()}
+  renderCfg();llenarBolsas();render();toast("Listo: volvió a como estaba antes de importar.")};
 $("imp").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const d=JSON.parse(await f.text());if(d.app!=="misgastos"||!Array.isArray(d.movs))throw 0;
+    try{localStorage.setItem("misgastos_antes_import",JSON.stringify({fecha:new Date().toLocaleString("es-PE"),gastos:movs,cfg}))}catch(e){}
     const nuevos=limpiar(d.movs).filter(m=>m.id);let n=0;
     for(const m of nuevos){if(m.ing==="auto")m.ing=sugerido(bolsaDe(m));if(!movs.some(x=>x.id===m.id)){n++;if(local)movs.push(m);else await guardar(m)}}
     let extra="";
     if(d.parcial&&d.cfg){["fijos","metas","deudas"].forEach(k=>{(d.cfg[k]||[]).forEach(o=>{if(o&&o.id&&!cfg[k].some(x=>x.id===o.id)){cfg[k].push({...o});extra=" gastos fijos, metas o deudas nuevos"}})});render();guardarCfg()}
-    else if(d.cfg){cargarCfg(d.cfg);renderCfg();llenarBolsas();guardarCfg()}
+    else if(d.cfg){const tiene=(cfg.fijos.length+cfg.metas.length+cfg.deudas.length+Object.keys(cfg.pres).length)>0;
+      if(!tiene){cargarCfg(d.cfg);renderCfg();llenarBolsas();guardarCfg()}
+      else{const v={...d.cfg};["fijos","metas","deudas"].forEach(k=>{(v[k]||[]).forEach(o=>{if(o&&o.id&&!cfg[k].some(x=>x.id===o.id))cfg[k].push({...o})})});Object.entries(v.pres||{}).forEach(([c,x])=>{if(!(c in cfg.pres))cfg.pres[c]=x});render();guardarCfg()}}
+    $("restW").hidden=false;
     if(local){saveLocal()}render();toast(d.parcial?(n||extra?`Importado: ${n?n+" movimiento(s)"+(extra?" y":""):""}${extra}.`:"No había nada nuevo para importar."):`Respaldo importado: ${n} movimiento(s) nuevo(s).`)
   }catch(err){toast("Ese archivo no es un respaldo válido de Mis gastos.")}
 };
