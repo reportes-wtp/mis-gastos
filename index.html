@@ -11,6 +11,7 @@
 <style>
 :root{color-scheme:dark;--bg:#0b1433;--bg2:#121d45;--bg3:#1a2758;--ink:#eef1fb;--mute:#9aa6cf;--line:#26346b;--a:#3b4fd8;--b:#4fc1c6;--c:#f7e463;--d:#e8452c;--g:#7be08a}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.num{font-family:"Red Hat Display",system-ui,sans-serif;margin:0}
 h2{font-size:clamp(24px,3.4vw,32px);line-height:1.1;font-weight:800}
@@ -48,6 +49,10 @@ header h1{font-size:22px;font-weight:800}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media(max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pend{margin-top:8px;font-size:15px}
+.mesl{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:15px}
+.mesl b{font-family:"Red Hat Display"}
+.disp{margin-top:0!important}
+.hero{padding-top:18px!important}
 .kpis div{background:var(--bg2);border-radius:14px;padding:14px}
 .kpis .num{font-size:clamp(22px,3.2vw,32px);font-weight:800;line-height:1.1;margin-top:4px}
 .disp{margin:18px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
@@ -72,41 +77,49 @@ form.add .monto input{font-family:"Red Hat Display";font-size:28px;font-weight:8
 .btns{display:flex;gap:10px;flex-wrap:wrap}
 .pri{background:var(--c);color:#0b1433;border:0;font-weight:700;flex:1}
 .hint{font-size:13px;font-weight:500;opacity:.85}
+details.mas{background:#0b143340;border-radius:12px;padding:4px 12px}
+details.mas summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-weight:700;font-size:14px}
+#resumen{font-weight:500;opacity:.85;font-size:13px}
+.masg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:6px 0 12px}
+.masg .full{grid-column:1/-1}
 .rap small{color:#fff;opacity:.85;font-size:13px;font-weight:600}
 #rap{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 #rap button{background:#0b1433;border:1px solid #ffffff40;font-weight:600;padding:0 12px}
 #rap button b{color:var(--c);margin-left:6px}
 </style>
-<section class="hero"><div class="w hg">
+<section class="hero" data-tab="inicio"><div class="w hg">
   <div>
-    <div class="kpis">
+    <div class="kpis" hidden>
       <div><small>Ingresos del mes</small><div class="num pos" id="kIng">S/ 0</div></div>
       <div><small>Gastos del mes</small><div class="num neg" id="kGas">S/ 0</div></div>
       <div><small>Ahorrado del mes</small><div class="num" id="kAh" style="color:#2fd1a0">S/ 0</div></div>
       <div><small>Libre del mes</small><div class="num" id="kBal">S/ 0</div></div>
     </div>
-    <div class="disp"><span class="num" id="disp">S/ 0.00</span><small>disponible en total, sumando lo que te queda de todos tus ingresos</small></div>
+    <div class="disp"><span class="num" id="disp">S/ 0.00</span><small>disponible (lo que te queda de todos tus ingresos)</small></div>
     <div class="pend" id="pend"></div>
-    <span class="delta" id="delta">—</span>
-    <div class="stack-bar" id="sbar"></div>
-    <div class="leg" id="leg"></div>
+    <span class="delta" id="delta" hidden>—</span>
+    <div class="mesl" id="mesl"></div>
+    <div class="stack-bar" id="sbar" hidden></div>
+    <div class="leg" id="leg" hidden></div>
   </div>
   <form class="add" id="form" autocomplete="off">
     <h3 id="fTit">Registrar</h3>
     <div class="tipo" role="group" aria-label="Tipo de movimiento"><button type="button" id="tGas" aria-pressed="true">Gasto</button><button type="button" id="tIng" aria-pressed="false">Ingreso</button></div>
     <div class="full rap" id="rapW"><small>Toque rápido (se registra al instante):</small><div id="rap"></div></div>
     <label class="full monto">Monto (S/)<input id="fMonto" type="number" inputmode="decimal" step="0.01" min="0.01" required placeholder="0.00"></label>
-    <label class="full" id="wDe">Sale de (ingreso)<select id="fDe"></select><span class="hint" id="deHint"></span></label>
-    <label><span id="lCat">Categoría</span><select id="fCat"></select></label>
-    <label>Fecha<input id="fFecha" type="date" required></label>
+    <label class="full"><span id="lCat">Categoría</span><select id="fCat"></select></label>
     <label class="full"><span id="lDesc">Descripción</span><input id="fDesc" maxlength="80" placeholder="Ej. chicle, almuerzo, gasolina" list="descs"></label>
     <datalist id="descs"></datalist>
     <label class="full" id="wMeta" hidden>¿Para qué meta?<select id="fMeta"></select></label>
+    <details class="full mas" id="mas"><summary>Más opciones <span id="resumen"></span></summary><div class="masg">
+    <label class="full" id="wDe">Sale de (ingreso)<select id="fDe"></select><span class="hint" id="deHint"></span></label>
     <label class="full" id="wBolsa">Fondo<select id="fBolsa"></select></label>
     <label class="full" id="wDest">¿A qué va este ingreso?<select id="fDest"></select></label>
+    <label>Fecha<input id="fFecha" type="date" required></label>
     <label><span id="lMet">Medio de pago</span><select id="fMet"><option>Efectivo</option><option>Yape / Plin</option><option>Tarjeta débito</option><option>Tarjeta crédito</option><option>Transferencia</option></select></label>
     <label class="chk" id="wFijo"><input id="fFijo" type="checkbox">Gasto fijo / mensual</label>
     <label class="chk" id="wRes"><input id="fRes" type="checkbox">Reservado: no proponerlo para gastos del día a día</label>
+    </div></details>
     <div class="btns full"><button class="pri" id="fOk">Agregar gasto</button><button type="button" id="fCancel" hidden>Cancelar</button></div>
   </form>
 </div></section>
@@ -125,7 +138,7 @@ form.add .monto input{font-family:"Red Hat Display";font-size:28px;font-weight:8
 .bc .acu{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:14px}
 .bc .cs{font-size:13px;color:var(--mute);margin-top:6px}
 </style>
-<section class="bol"><div class="w">
+<section class="bol" data-tab="fondos"><div class="w">
   <h2 id="bolTit">Tu presupuesto por fondos</h2>
   <p class="lead">Cada ingreso se reparte entre tus fondos según sus porcentajes, y cada gasto se descuenta del fondo que le corresponde. Los porcentajes los cambias abajo, en "Fondos y topes".</p>
   <div class="bcards" id="bcards"></div>
@@ -156,7 +169,7 @@ form.add .monto input{font-family:"Red Hat Display";font-size:28px;font-weight:8
 details.nuevo{margin-top:14px}
 details.nuevo summary{cursor:pointer;color:var(--b);font-weight:600;min-height:40px;display:flex;align-items:center}
 </style>
-<section class="fm"><div class="w g2">
+<section class="fm" data-tab="fondos"><div class="w g2">
   <div class="panel">
     <h2>Gastos fijos del mes</h2>
     <div class="resum" id="fijRes"></div>
@@ -202,7 +215,7 @@ details.nuevo summary{cursor:pointer;color:var(--b);font-weight:600;min-height:4
 .ic li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
 .mas{margin-top:14px}
 </style>
-<section class="ings"><div class="w">
+<section class="ings" data-tab="fondos"><div class="w">
   <h2>Tus ingresos y sus egresos</h2>
   <p class="lead">Cada gasto sale de un ingreso específico. Aquí ves cuánto queda de cada ingreso y en qué se fue.</p>
   <div class="icards" id="icards"></div>
@@ -220,7 +233,7 @@ details.nuevo summary{cursor:pointer;color:var(--b);font-weight:600;min-height:4
 .card .anual{font-size:13px;color:var(--mute)}
 .ok{background:var(--bg2);border-radius:14px;padding:18px;color:var(--b)}
 </style>
-<section class="fug"><div class="w">
+<section class="fug" data-tab="inicio"><div class="w">
   <h2 id="fugTit">Fugas de dinero</h2>
   <p class="lead">Lo que se te escapa sin darte cuenta este mes, y cuánto sería en un año si sigues igual.</p>
   <div class="cards" id="cards"></div>
@@ -241,7 +254,7 @@ details.nuevo summary{cursor:pointer;color:var(--b);font-weight:600;min-height:4
 .top5{list-style:none;padding:0;margin:0}
 .top5 li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 </style>
-<section class="an"><div class="w">
+<section class="an" data-tab="analisis"><div class="w">
   <h2 id="anTit">¿A dónde se va tu dinero?</h2>
   <div class="g2">
     <div class="panel"><h3>Gastos por categoría <small>(línea blanca = tope)</small></h3><div id="cats"></div></div>
@@ -267,7 +280,7 @@ td.ac button{min-height:36px;padding:0 10px;font-size:14px;margin-left:4px}
 .tag{font-size:12px;background:var(--bg3);border-radius:6px;padding:1px 7px;margin-left:6px;color:var(--c)}
 .vacio{padding:30px 0;color:var(--mute)}
 </style>
-<section class="mov"><div class="w">
+<section class="mov" data-tab="movimientos"><div class="w">
   <h2>Movimientos del mes</h2>
   <div class="tools"><input id="q" type="search" placeholder="Buscar descripción…" aria-label="Buscar"><select id="qTipo" aria-label="Tipo"><option value="">Ingresos y gastos</option><option value="gasto">Solo gastos</option><option value="ingreso">Solo ingresos</option></select><select id="qCat" aria-label="Filtrar categoría"><option value="">Todas las categorías</option></select><button id="csv">Copiar como CSV</button></div>
   <div id="tabla"></div>
@@ -277,10 +290,10 @@ td.ac button{min-height:36px;padding:0 10px;font-size:14px;margin-left:4px}
 .cfg{background:var(--bg2);padding-block:34px 60px}
 .pres{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:16px}
 .pres label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--c);color:#0b1433;border-radius:12px;padding:6px 8px 6px 16px;display:none;gap:10px;align-items:center;font-weight:600;z-index:9;max-width:calc(100% - 24px)}
+#toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--c);color:#0b1433;border-radius:12px;padding:6px 8px 6px 16px;display:none;gap:10px;align-items:center;font-weight:600;z-index:9;max-width:calc(100% - 24px)}
 #toast button{background:#0b1433;color:var(--c);border:0;min-height:38px}
 </style>
-<section class="cfg"><div class="w">
+<section class="cfg" data-tab="ajustes"><div class="w">
   <h2>Fondos y topes</h2>
   <p class="mute">Define el porcentaje de cada fondo. Lo normal es 50% para fijos, 20% para ocio, 10% para emergencias y 20% para ahorro. Si no usas alguno, ponle 0%. Todo se guarda solo.</p>
   <div class="pres" id="bcfg"></div>
@@ -300,6 +313,21 @@ td.ac button{min-height:36px;padding:0 10px;font-size:14px;margin-left:4px}
   <p class="mute">Guarda una copia de todos tus ingresos, gastos y ajustes. Para pasar tus datos a otro celular o navegador, importa ese archivo allá.</p>
   <div class="btns"><button type="button" id="exp">Descargar respaldo</button><label class="btn-like" style="display:inline-flex;align-items:center;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg3);padding:0 16px;cursor:pointer">Importar respaldo<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
 </div></section>
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#08102a;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{color:var(--mute);text-decoration:none;text-align:center;font-size:13px;font-weight:600;padding:10px 2px 12px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+nav.tabs a svg{width:22px;height:22px}
+nav.tabs a[aria-current=page]{color:var(--c)}
+body{padding-bottom:80px}
+section[data-tab]:not(.hero){padding-top:26px}
+</style>
+<nav class="tabs" aria-label="Secciones">
+  <a href="#inicio" data-t="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
+  <a href="#movimientos" data-t="movimientos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Movimientos</a>
+  <a href="#fondos" data-t="fondos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Fondos</a>
+  <a href="#analisis" data-t="analisis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Análisis</a>
+  <a href="#ajustes" data-t="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Ajustes</a>
+</nav>
 <div id="toast" role="status"><span id="toastTxt"></span><button id="toastBtn">Deshacer</button></div>
 
 <script>
@@ -423,6 +451,7 @@ function render(){
   const [y,mo]=ym.split("-").map(Number);
   $("mesTxt").textContent=MESES[mo-1]+" "+y;
   const a=enMes(GC(),ym),tot=suma(a),ingM=suma(enMes(I(),ym)),pt=suma(enMes(GC(),shift(ym,-1))),pc=porCat(a),ahM=suma(enMes(G().filter(esAh),ym)),bal=ingM-tot-ahM;
+  $("mesl").innerHTML=`<span>Este mes:</span><span>entró <b class="pos">${esc(S0(ingM))}</b></span><span>gastaste <b class="neg">${esc(S0(tot))}</b></span><span>ahorraste <b style="color:#2fd1a0">${esc(S0(ahM))}</b></span>`;
   $("kIng").textContent=S0(ingM);$("kGas").textContent=S0(tot);$("kAh").textContent=S0(ahM);
   $("kBal").textContent=(bal>0?"+":"")+S0(bal);$("kBal").className="num "+(bal<0?"neg":"pos");
   const disp=suma(I())-suma(G());$("disp").textContent=S(disp);$("disp").className="num "+(disp<0?"neg":"");
@@ -448,7 +477,7 @@ function render(){
   const ms=[];for(let i=5;i>=0;i--){const m=shift(ym,-i);ms.push([m,suma(enMes(I(),m)),suma(enMes(GC(),m))])}
   const m6=Math.max(...ms.flatMap(x=>[x[1],x[2]]),1);
   $("meses").innerHTML=ms.map(([m,vi,vg])=>`<div class="bar bar2"><span style="text-transform:capitalize">${MESES[+m.slice(5)-1].slice(0,3)} ${m.slice(2,4)}</span><span><span class="t" style="display:block"><i style="width:${vi/m6*100}%;background:var(--g)"></i></span><span class="t" style="display:block"><i style="width:${vg/m6*100}%;background:var(--d)"></i></span></span><b class="${vi-vg<0?"neg":"pos"}">${vi||vg?esc((vi-vg>0?"+":"")+S0(vi-vg)):"—"}</b></div>`).join("")+'<p class="mute" style="font-size:13px">Verde = ingresos · rojo = gastos · número = lo que te quedó (incluye lo que ahorraste)</p>';
-  drawDia();tabla();renderRap();
+  drawDia();tabla();renderRap();if(typeof resum==="function")setTimeout(resum);
   if(tipo==="gasto"&&!editId){const v=$("fDe").value;llenarDe(movs.some(i=>i.id===v)?v:undefined)}
   $("descs").innerHTML=[...new Set(movs.filter(m=>isIng(m)===(tipo==="ingreso")).map(g=>g.desc).filter(Boolean))].slice(-80).map(d=>`<option value="${esc(d)}">`).join("");
 }
@@ -595,7 +624,7 @@ $("tabla").addEventListener("click",e=>{
     $("fMonto").value=g.monto;$("fCat").value=g.cat;$("fFecha").value=g.fecha;$("fDesc").value=g.desc||"";$("fMet").value=g.metodo;
     if(!isIng(g)){$("fFijo").checked=!!g.fijo;renderRap();$("fMeta").value=g.meta||"";metaVis();$("fBolsa").value=bolsaDe(g);llenarDe(g.ing&&movs.some(i=>i.id===g.ing)?g.ing:"")}
     else{$("fDest").value=g.dest&&(g.dest==="rep"||bolsaById(g.dest))?g.dest:"rep";$("fRes").checked=!!g.res}
-    $("fTit").textContent=isIng(g)?"Editar ingreso":"Editar gasto";$("fOk").textContent="Guardar cambios";$("fCancel").hidden=false;$("form").scrollIntoView({behavior:"smooth",block:"center"});$("fMonto").focus()}
+    $("fTit").textContent=isIng(g)?"Editar ingreso":"Editar gasto";$("fOk").textContent="Guardar cambios";$("fCancel").hidden=false;goTab("inicio");$("form").scrollIntoView({behavior:"smooth",block:"center"});$("fMonto").focus()}
 });
 $("fDesc").addEventListener("change",()=>{const d=$("fDesc").value.trim().toLowerCase(),g=[...movs].reverse().find(x=>isIng(x)===(tipo==="ingreso")&&(x.desc||"").toLowerCase()===d);if(g){$("fCat").value=g.cat;$("fMet").value=g.metodo;if(tipo==="gasto"){$("fFijo").checked=!!g.fijo;$("fBolsa").value=bolsaDe(g);if(!editId)llenarDe()}if(!$("fMonto").value&&tipo==="gasto"&&+g.monto<=50)$("fMonto").value=g.monto}});
 $("prev").onclick=()=>{ym=shift(ym,-1);render()};$("next").onclick=()=>{ym=shift(ym,1);render()};
@@ -658,7 +687,7 @@ $("fijos").addEventListener("click",e=>{const b=e.target.closest("button");if(!b
     borrar.fx=null;cfg.fijos=cfg.fijos.filter(x=>x.id!==f.id);render();guardarCfg();toast("Gasto fijo quitado")}
   if(b.dataset.fp){const f=cfg.fijos.find(x=>x.id===b.dataset.fp);if(!f)return;
     editId=null;setTipo("gasto");$("fMonto").value=f.monto;$("fCat").value=f.cat;$("fDesc").value=f.desc;$("fFijo").checked=true;$("fFecha").value=hoy().startsWith(ym)?hoy():ym+"-"+pad(Math.min(f.dia,28));$("fBolsa").value=bolsaCat(f.cat);llenarDe();metaVis();
-    pagoFijo=f.id;$("fTit").textContent="Pagar: "+f.desc;$("fOk").textContent="Registrar pago";$("fCancel").hidden=false;$("form").scrollIntoView({behavior:"smooth",block:"center"});$("fMonto").focus()}
+    pagoFijo=f.id;$("fTit").textContent="Pagar: "+f.desc;$("fOk").textContent="Registrar pago";$("fCancel").hidden=false;goTab("inicio");$("form").scrollIntoView({behavior:"smooth",block:"center"});$("fMonto").focus()}
 });
 let pagoFijo=null;
 $("mtF").addEventListener("submit",e=>{e.preventDefault();const o=Math.round(parseFloat($("mtO").value));if(!(o>0))return;
@@ -667,9 +696,24 @@ $("metas").addEventListener("click",e=>{const b=e.target.closest("button");if(!b
   if(b.dataset.mx){const mt=cfg.metas.find(x=>x.id===b.dataset.mx);if(!mt)return;if(borrar.mx!==mt.id){borrar.mx=mt.id;toast(`Pulsa Quitar otra vez para borrar la meta "${mt.nombre}". Sus aportes quedan registrados.`);setTimeout(()=>borrar.mx=null,5000);return}
     borrar.mx=null;cfg.metas=cfg.metas.filter(x=>x.id!==mt.id);render();guardarCfg()}
   if(b.dataset.ma){const mt=cfg.metas.find(x=>x.id===b.dataset.ma);if(!mt)return;editId=null;setTipo("gasto");$("fCat").value=AHC;renderRap();$("fMeta").value=mt.id;$("fBolsa").value=mt.fondo||"ahorro";$("fDesc").value="Aporte "+mt.nombre;$("fFijo").checked=false;$("fFecha").value=hoy();llenarDe();metaVis();
-    $("fTit").textContent="Aportar a "+mt.nombre;$("form").scrollIntoView({behavior:"smooth",block:"center"});$("fMonto").focus()}
+    $("fTit").textContent="Aportar a "+mt.nombre;goTab("inicio");$("form").scrollIntoView({behavior:"smooth",block:"center"});$("fMonto").focus()}
 });
-$("fFecha").value=hoy();setTipo("gasto");renderCfg();render();metaVis();
+const TABS=["inicio","movimientos","fondos","analisis","ajustes"];
+function goTab(t,noHash){if(!TABS.includes(t))t="inicio";document.querySelectorAll("section[data-tab]").forEach(x=>x.hidden=x.dataset.tab!==t);
+  document.querySelectorAll("nav.tabs a").forEach(a=>a.dataset.t===t?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  if(!noHash&&location.hash!=="#"+t)try{history.replaceState(null,"","#"+t)}catch(e){location.hash=t}
+  if(t==="analisis")setTimeout(drawDia,30);window.scrollTo(0,0)}
+document.querySelector("nav.tabs").addEventListener("click",e=>{const a=e.target.closest("a[data-t]");if(!a)return;e.preventDefault();goTab(a.dataset.t)});
+window.addEventListener("hashchange",()=>goTab(location.hash.slice(1),true));
+function resum(){
+  const f=$("fFecha").value,fe=f===hoy()?"hoy":fmtF(f);
+  if(tipo==="ingreso"){const d=$("fDest").value;$("resumen").textContent=`· ${d==="rep"||!d?"se reparte entre tus fondos":"todo al "+((bolsaById(d)||{}).nombre||"")} · ${fe}${$("fRes").checked?" · reservado":""}`;return}
+  const o=$("fDe").selectedOptions[0],de=$("fDe").value?(o?o.textContent.split(" — ")[0].split(" · ")[0]:""):"sin ingreso asignado";
+  $("resumen").textContent=`· sale de ${de} · ${((bolsaById($("fBolsa").value)||{}).nombre||"").replace("Fondo de ","fondo ")} · ${fe} · ${$("fMet").value}`;
+}
+["input","change"].forEach(ev=>$("form").addEventListener(ev,()=>setTimeout(resum)));
+["tGas","tIng"].forEach(id=>$(id).addEventListener("click",()=>setTimeout(resum)));
+$("fFecha").value=hoy();setTipo("gasto");renderCfg();render();metaVis();resum();goTab(location.hash.slice(1),true);
 if(/github\.io$/.test(location.hostname)){
   [["manifest","manifest.webmanifest"],["apple-touch-icon","icon-192.png"]].forEach(([r,h])=>{const l=document.createElement("link");l.rel=r;l.href=h;document.head.appendChild(l)});
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
@@ -684,7 +728,7 @@ function modoLocal(msg){local=true;cfgLoaded=true;try{const s=JSON.parse(localSt
 const timer=setTimeout(()=>{if(!db)$("estado").textContent="Tarda en conectar… espera un momento o recarga la página."},10000);
 (async()=>{
   const C=window.claude;
-  if(!C||!C.use){clearTimeout(timer);modoLocal("Tus datos se guardan en este navegador. Descarga un respaldo cada cierto tiempo (abajo, en Respaldo).");return}
+  if(!C||!C.use){clearTimeout(timer);modoLocal("Datos guardados en este celular. Haz un respaldo de vez en cuando en Ajustes.");return}
   const [d,u]=await Promise.all([C.use("db"),C.use("user")]);
   clearTimeout(timer);
   if(!d||!u){modoLocal("Modo local: inicia sesión en Claude para guardar en la nube.");return}
