@@ -516,7 +516,7 @@ function renderFijos(disp){
   const rows=[...F].sort((a,b)=>a.dia-b.dia).map(f=>{const p=fijoPagos(f,m),pm=suma(p);tot+=+f.monto;
     if(p.length)pag+=pm;else pen+=+f.monto;
     const st=p.length?`<span class="st pg">Pagado ${esc(S0(pm))}</span>`:dHoy>f.dia?`<span class="st ve">Vencido</span>`:`<span class="st pe">Pendiente</span>`;
-    return`<li><span>${esc(f.desc)} ${st}<br><span class="d">Día ${+f.dia} · ${esc(f.cat)}</span></span><b>${esc(S0(f.monto))}</b><span>${p.length?"":`<button data-fp="${esc(f.id)}">Pagar</button>`} <button data-fx="${esc(f.id)}" aria-label="Quitar ${esc(f.desc)}">✕</button></span></li>`}).join("");
+    return`<li><span>${esc(f.desc)} ${st}<br><span class="d">Día ${+f.dia} · ${esc(f.cat)}</span></span><b>${esc(S(f.monto))}</b><span>${p.length?"":`<button data-fp="${esc(f.id)}">Pagar</button>`} <button data-fx="${esc(f.id)}" aria-label="Quitar ${esc(f.desc)}">✕</button></span></li>`}).join("");
   $("fijos").innerHTML=rows||'<li class="mute" style="display:block">Aún no tienes gastos fijos. Agrega luz, agua, internet, celular, cuotas, colegio… y la app te dirá qué falta pagar cada mes.</li>';
   $("fijRes").innerHTML=F.length?`<span>Comprometido: <b>${esc(S0(tot))}</b></span><span class="pos">Pagado: <b>${esc(S0(pag))}</b></span><span class="neg">Falta: <b>${esc(S0(pen))}</b></span>`:"";
   const dp=(cfg.deudas||[]).filter(d=>estadoDeuda(d).saldo>0.5&&!enMes(G(),m).some(g=>g.deudaId===d.id)).reduce((a,d)=>a+Math.min(+d.cuota,estadoDeuda(d).saldo),0),tp=pen+dp;
@@ -695,9 +695,11 @@ $("imp").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const d=JSON.parse(await f.text());if(d.app!=="misgastos"||!Array.isArray(d.movs))throw 0;
     const nuevos=limpiar(d.movs).filter(m=>m.id);let n=0;
-    for(const m of nuevos){if(!movs.some(x=>x.id===m.id)){n++;if(local)movs.push(m);else await guardar(m)}}
-    if(d.cfg){cargarCfg(d.cfg);renderCfg();llenarBolsas();guardarCfg()}
-    if(local){saveLocal()}render();toast(`Respaldo importado: ${n} movimiento(s) nuevo(s).`)
+    for(const m of nuevos){if(m.ing==="auto")m.ing=sugerido(bolsaDe(m));if(!movs.some(x=>x.id===m.id)){n++;if(local)movs.push(m);else await guardar(m)}}
+    let extra="";
+    if(d.parcial&&d.cfg){["fijos","metas","deudas"].forEach(k=>{(d.cfg[k]||[]).forEach(o=>{if(o&&o.id&&!cfg[k].some(x=>x.id===o.id)){cfg[k].push({...o});extra=" gastos fijos, metas o deudas nuevos"}})});render();guardarCfg()}
+    else if(d.cfg){cargarCfg(d.cfg);renderCfg();llenarBolsas();guardarCfg()}
+    if(local){saveLocal()}render();toast(d.parcial?(n||extra?`Importado: ${n?n+" movimiento(s)"+(extra?" y":""):""}${extra}.`:"No había nada nuevo para importar."):`Respaldo importado: ${n} movimiento(s) nuevo(s).`)
   }catch(err){toast("Ese archivo no es un respaldo válido de Mis gastos.")}
 };
 
@@ -717,7 +719,7 @@ $("fijos").addEventListener("click",e=>{const b=e.target.closest("button");if(!b
   if(b.dataset.fx){const f=cfg.fijos.find(x=>x.id===b.dataset.fx);if(!f)return;if(borrar.fx!==f.id){borrar.fx=f.id;toast(`Pulsa ✕ otra vez para quitar "${f.desc}" de tus fijos.`);setTimeout(()=>borrar.fx=null,5000);return}
     borrar.fx=null;cfg.fijos=cfg.fijos.filter(x=>x.id!==f.id);render();guardarCfg();toast("Gasto fijo quitado")}
   if(b.dataset.fp){const f=cfg.fijos.find(x=>x.id===b.dataset.fp);if(!f)return;
-    editId=null;setTipo("gasto");$("fMonto").value=f.monto;$("fCat").value=f.cat;$("fDesc").value=f.desc;$("fFijo").checked=true;$("fFecha").value=hoy().startsWith(ym)?hoy():ym+"-"+pad(Math.min(f.dia,28));$("fBolsa").value=bolsaCat(f.cat);llenarDe();metaVis();
+    editId=null;setTipo("gasto");$("fMonto").value=f.monto;$("fCat").value=f.cat;$("fDesc").value=f.desc;$("fFijo").checked=true;if(f.metodo)$("fMet").value=f.metodo;$("fFecha").value=hoy().startsWith(ym)?hoy():ym+"-"+pad(Math.min(f.dia,28));$("fBolsa").value=bolsaCat(f.cat);llenarDe();metaVis();
     pagoFijo=f.id;$("fTit").textContent="Pagar: "+f.desc;$("fOk").textContent="Registrar pago";$("fCancel").hidden=false;goTab("inicio");$("form").scrollIntoView({behavior:"smooth",block:"center"});$("fMonto").focus()}
 });
 let pagoFijo=null,pagoDeuda=null;
