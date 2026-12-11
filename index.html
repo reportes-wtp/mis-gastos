@@ -105,7 +105,6 @@ details.mas summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;a
   <form class="add" id="form" autocomplete="off">
     <h3 id="fTit">Registrar</h3>
     <div class="tipo" role="group" aria-label="Tipo de movimiento"><button type="button" id="tGas" aria-pressed="true">Gasto</button><button type="button" id="tIng" aria-pressed="false">Ingreso</button></div>
-    <div class="full rap" id="rapW"><small>Toque rápido (se registra al instante):</small><div id="rap"></div></div>
     <label class="full monto">Monto (S/)<input id="fMonto" type="number" inputmode="decimal" step="0.01" min="0.01" required placeholder="0.00"></label>
     <label class="full"><span id="lCat">Categoría</span><select id="fCat"></select></label>
     <label class="full"><span id="lDesc">Descripción</span><input id="fDesc" maxlength="80" placeholder="Ej. chicle, almuerzo, gasolina" list="descs"></label>
@@ -300,15 +299,6 @@ td.ac button{min-height:36px;padding:0 10px;font-size:14px;margin-left:4px}
   <p id="bTot" style="font-weight:600"></p>
   <h3 style="margin-top:26px;font-size:20px">A qué fondo va cada categoría, y su tope mensual</h3>
   <div class="pres" id="pres"></div>
-  <h3 style="margin-top:30px;font-size:20px">Atajos de toque rápido</h3>
-  <p class="mute">Los botones de arriba del formulario. Un toque y el gasto queda registrado con la fecha de hoy.</p>
-  <ul class="lst" id="rapL" style="max-width:640px"></ul>
-  <form class="mini" id="rpF" style="max-width:640px" autocomplete="off">
-    <input id="rpD" maxlength="25" required placeholder="Ej. Chicle" aria-label="Nombre del atajo">
-    <input id="rpM" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="S/" aria-label="Monto">
-    <select id="rpC" aria-label="Categoría"></select>
-    <button class="full">Agregar atajo</button>
-  </form>
   <h3 style="margin-top:30px;font-size:20px">Respaldo</h3>
   <p class="mute">Guarda una copia de todos tus ingresos, gastos y ajustes. Para pasar tus datos a otro celular o navegador, importa ese archivo allá.</p>
   <div class="btns"><button type="button" id="exp">Descargar respaldo</button><label class="btn-like" style="display:inline-flex;align-items:center;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg3);padding:0 16px;cursor:pointer">Importar respaldo<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
@@ -529,10 +519,6 @@ function renderMetas(){
     :'<div class="mc" style="border-color:var(--mute)"><p>Crea tu primera meta. Te recomiendo empezar con el <b>Fondo de emergencia</b>: 3 a 6 meses de tus gastos fijos.</p></div>';
 }
 function renderRap(){
-  const R=cfg.rapidos||[];
-  $("rap").innerHTML=R.map(r=>`<button type="button" data-r="${esc(r.id)}">${esc(r.desc)}<b>${esc(S0(r.monto).replace("S/ ",""))}</b></button>`).join("");
-  $("rapW").hidden=!R.length||tipo!=="gasto"||!!editId;
-  $("rapL").innerHTML=R.map(r=>`<li><span>${esc(r.desc)}<br><span class="d">${esc(r.cat)}</span></span><b>${esc(S(r.monto))}</b><button data-rx="${esc(r.id)}" aria-label="Quitar atajo ${esc(r.desc)}">✕</button></li>`).join("")||'<li class="mute" style="display:block">Sin atajos.</li>';
   const sel=$("fMeta").value;$("fMeta").innerHTML='<option value="">Sin meta (ahorro general)</option>'+(cfg.metas||[]).map(m=>`<option value="${esc(m.id)}">${esc(m.nombre)}</option>`).join("");$("fMeta").value=sel&&(cfg.metas||[]).some(m=>m.id===sel)?sel:"";
 }
 function porCatB(a){const o={};a.forEach(g=>{const b=bolsaDe(g);o[b]=o[b]||{};o[b][g.cat]=(o[b][g.cat]||0)+(+g.monto||0)});const r={};for(const b in o)r[b]=Object.entries(o[b]).sort((p,q)=>q[1]-p[1]);return r}
@@ -670,16 +656,13 @@ $("imp").onchange=async e=>{
 function metaVis(){const on=tipo==="gasto"&&$("fCat").value===AHC;$("wMeta").hidden=!on}
 $("fCat").addEventListener("change",metaVis);$("tGas").addEventListener("click",metaVis);$("tIng").addEventListener("click",metaVis);
 $("fMeta").addEventListener("change",()=>{const mt=(cfg.metas||[]).find(m=>m.id===$("fMeta").value);if(mt){$("fBolsa").value=mt.fondo||"ahorro";if(!editId)llenarDe()}});
-const catOpts=CATS.map(c=>`<option>${esc(c[0])}</option>`).join("");$("fjC").innerHTML=catOpts;$("rpC").innerHTML=catOpts;$("fjC").value="Vivienda y servicios";$("rpC").value="Snacks / antojos";
+const catOpts=CATS.map(c=>`<option>${esc(c[0])}</option>`).join("");$("fjC").innerHTML=catOpts;$("fjC").value="Vivienda y servicios";
 function rapido(desc,monto,cat,extra){
   const bo=bolsaCat(cat),g={id:uid2("g"),tipo:"gasto",monto:+monto,cat,fecha:hoy(),desc,metodo:"Efectivo",ts:Date.now(),fijo:false,bolsa:bo,ing:sugerido(bo),...(extra||{})};
   if(!hoy().startsWith(ym))ym=hoy().slice(0,7);
   guardar(g);lastAdd=g;toast(`${desc} ${S(monto)} registrado`,"add");
 }
 let lastAdd=null;
-$("rap").addEventListener("click",e=>{const b=e.target.closest("button[data-r]");if(!b)return;const r=(cfg.rapidos||[]).find(x=>x.id===b.dataset.r);if(r)rapido(r.desc,r.monto,r.cat)});
-$("rapL").addEventListener("click",e=>{const b=e.target.closest("button[data-rx]");if(!b)return;cfg.rapidos=cfg.rapidos.filter(r=>r.id!==b.dataset.rx);renderRap();guardarCfg()});
-$("rpF").addEventListener("submit",e=>{e.preventDefault();const m=Math.round(parseFloat($("rpM").value)*100)/100;if(!(m>0))return;cfg.rapidos.push({id:uid2("r"),desc:$("rpD").value.trim()||"Gasto",monto:m,cat:$("rpC").value});$("rpD").value="";$("rpM").value="";renderRap();guardarCfg();toast("Atajo agregado")});
 $("fjF").addEventListener("submit",e=>{e.preventDefault();const m=Math.round(parseFloat($("fjM").value)*100)/100,d=Math.min(31,Math.max(1,parseInt($("fjDia").value)||1));if(!(m>0))return;
   cfg.fijos.push({id:uid2("f"),desc:$("fjD").value.trim()||"Gasto fijo",monto:m,dia:d,cat:$("fjC").value});$("fjD").value="";$("fjM").value="";$("fjDia").value="";render();guardarCfg();toast("Gasto fijo agregado")});
 $("fijos").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
