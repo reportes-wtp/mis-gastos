@@ -147,7 +147,12 @@ details.mas summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;a
 .fm{padding-block:0 34px}
 .fm .g2{margin-top:0}
 .lst{list-style:none;padding:0;margin:12px 0 0}
-.lst li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.lst li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.lst li>span:first-child{line-height:1.4}
+.lst li>span:last-child{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.lst li>span:last-child:empty{display:none}
+.lst li .st{display:inline-block;margin:2px 0 0 4px}
+.lst li>span:last-child button{min-height:36px;padding:0 14px;font-size:14px}
 .lst li .d{font-size:13px;color:var(--mute)}
 .lst li b{font-family:"Red Hat Display";white-space:nowrap}
 .lst button{min-height:38px;padding:0 12px;font-size:14px}
@@ -519,7 +524,7 @@ function renderFijos(disp){
   const rows=[...F].sort((a,b)=>a.dia-b.dia).map(f=>{const p=fijoPagos(f,m),pm=suma(p),ya=!p.length&&okM.includes(f.id);tot+=+f.monto;
     if(p.length)pag+=pm;else if(ya)pag+=+f.monto;else pen+=+f.monto;
     const st=p.length?`<span class="st pg">Pagado ${esc(S0(pm))}</span>`:ya?`<button class="st pg" data-fu="${esc(f.id)}" title="Tocar para desmarcar" style="min-height:0;border:0">Ya pagado ✓</button>`:dHoy>f.dia?`<span class="st ve">Vencido</span>`:`<span class="st pe">Pendiente</span>`;
-    return`<li><span>${esc(f.desc)} ${st}<br><span class="d">Día ${+f.dia} · ${esc(f.cat)}</span></span><b>${esc(S(f.monto))}</b><span>${p.length||ya?"":`<button data-fp="${esc(f.id)}">Pagar</button> <button data-fy="${esc(f.id)}" title="Ya lo pagaste antes, no descuenta plata">Ya pagado</button>`} <button data-fx="${esc(f.id)}" aria-label="Quitar ${esc(f.desc)}">✕</button></span></li>`}).join("");
+    return`<li><span>${esc(f.desc)}<br><span class="d">Día ${+f.dia} · ${esc(f.cat)}</span> ${st}</span><b>${esc(S(f.monto))}</b><span>${p.length||ya?"":`<button data-fp="${esc(f.id)}">Pagar</button> <button data-fy="${esc(f.id)}" title="Ya lo pagaste antes, no descuenta plata">Ya pagado</button>`} <button data-fx="${esc(f.id)}" aria-label="Quitar ${esc(f.desc)}">✕</button></span></li>`}).join("");
   $("fijos").innerHTML=rows||'<li class="mute" style="display:block">Aún no tienes gastos fijos. Agrega luz, agua, internet, celular, cuotas, colegio… y la app te dirá qué falta pagar cada mes.</li>';
   $("fijRes").innerHTML=F.length?`<span>Comprometido: <b>${esc(S0(tot))}</b></span><span class="pos">Pagado: <b>${esc(S0(pag))}</b></span><span class="neg">Falta: <b>${esc(S0(pen))}</b></span>${pen>0?`<button id="todosYa" style="min-height:38px;font-size:14px">Marcar todos como ya pagados este mes</button>`:""}`:"";
   const dp=(cfg.deudas||[]).filter(d=>estadoDeuda(d).saldo>0.5&&!enMes(G(),m).some(g=>g.deudaId===d.id)).reduce((a,d)=>a+Math.min(+d.cuota,estadoDeuda(d).saldo),0),tp=pen+dp;
