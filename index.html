@@ -350,7 +350,7 @@ const DEFB=[{id:"fijos",nombre:"Fondo de gastos fijos",pct:50,col:"#3b4fd8"},{id
 const DEFMAP={"Mercado / víveres":"fijos","Transporte / combustible":"fijos","Vivienda y servicios":"fijos","Familia / hijas":"fijos","Salud":"fijos","Educación":"fijos","Ofrendas / donaciones":"fijos","Deudas / créditos":"fijos",
  "Comida fuera / delivery":"ocio","Snacks / antojos":"ocio","Suscripciones":"ocio","Ocio / salidas":"ocio","Compras / ropa":"ocio","Otros":"ocio","Emergencia / imprevisto":"emerg","Ahorro / inversión":"ahorro"};
 const ACUM=["emerg","ahorro"];
-const ICATS=["Sueldo","Bono / gratificación","Trabajo extra / freelance","Venta","Préstamo recibido","Devolución","Regalo","Otros ingresos"];
+const ICATS=["Saldo inicial (lo que ya tenía)","Sueldo","Bono / gratificación","Trabajo extra / freelance","Venta","Préstamo recibido","Devolución","Regalo","Otros ingresos"];
 const COL=Object.fromEntries(CATS),$=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const S=n=>"S/ "+(+n||0).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -360,10 +360,11 @@ const hoy=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)
 const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","setiembre","octubre","noviembre","diciembre"];
 const fmtF=f=>f?f.slice(8)+"/"+f.slice(5,7)+"/"+f.slice(2,4):"";
 const DEFRAP=[{id:"r1",desc:"Chicle",monto:1,cat:"Snacks / antojos"},{id:"r2",desc:"Gaseosa",monto:3,cat:"Snacks / antojos"},{id:"r3",desc:"Pasaje",monto:3,cat:"Transporte / combustible"},{id:"r4",desc:"Almuerzo",monto:12,cat:"Comida fuera / delivery"}];
-let movs=[],cfg={pres:{},bolsas:DEFB.map(b=>({...b})),map:{},metas:[],fijos:[],deudas:[],rapidos:DEFRAP.map(r=>({...r}))},ym=hoy().slice(0,7),db=null,uid=null,local=false,editId=null,lastDel=null,cfgLoaded=false,tipo="gasto",verTodos=false;
+let movs=[],cfg={pres:{},bolsas:DEFB.map(b=>({...b})),map:{},metas:[],fijos:[],deudas:[],fijosOk:{},rapidos:DEFRAP.map(r=>({...r}))},ym=hoy().slice(0,7),db=null,uid=null,local=false,editId=null,lastDel=null,cfgLoaded=false,tipo="gasto",verTodos=false;
 
 const isIng=m=>m.tipo==="ingreso";
 const G=()=>movs.filter(m=>!isIng(m)),I=()=>movs.filter(isIng);
+const IM=()=>I().filter(i=>!String(i.cat).startsWith("Saldo inicial"));
 const AHC="Ahorro / inversión",esAh=g=>g.cat===AHC,GC=()=>G().filter(g=>!esAh(g));
 const uid2=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const shift=(m,k)=>{let[y,mo]=m.split("-").map(Number);mo+=k;while(mo<1){mo+=12;y--}while(mo>12){mo-=12;y++}return y+"-"+pad(mo)};
@@ -421,9 +422,9 @@ function setTipo(t){
 
 function fugas(m){
   const a=enMes(GC(),m),tot=suma(a),prev=porCat(enMes(GC(),shift(m,-1))),pc=porCat(a),out=[];
-  const ingM=suma(enMes(I(),m)),bal=ingM-tot;
+  const ingM=suma(enMes(IM(),m)),bal=ingM-tot;
   if(ingM>0&&tot>ingM)out.push({n:"alta",t:"Gastas más de lo que entra",v:tot-ingM,an:(tot-ingM)*12,p:`Este mes salieron ${S0(tot)} y entraron ${S0(ingM)}. La diferencia sale de ahorros o deudas.`});
-  if(ingM>0){const as=asignar(enMes(I(),m)),gb=gastoBolsa(a);BS().forEach(b=>{if(!ACUM.includes(b.id)&&gb[b.id]>as[b.id]+0.5)out.push({n:gb[b.id]>as[b.id]*1.2?"alta":"media",t:b.nombre+" sobregirado",v:gb[b.id]-as[b.id],an:(gb[b.id]-as[b.id])*12,p:`Le tocaban ${S0(as[b.id])} este mes y ya van ${S0(gb[b.id])}. Ese exceso se lo estás quitando a otro fondo.`})});
+  if(ingM>0){const as=asignar(enMes(IM(),m)),gb=gastoBolsa(a);BS().forEach(b=>{if(!ACUM.includes(b.id)&&gb[b.id]>as[b.id]+0.5)out.push({n:gb[b.id]>as[b.id]*1.2?"alta":"media",t:b.nombre+" sobregirado",v:gb[b.id]-as[b.id],an:(gb[b.id]-as[b.id])*12,p:`Le tocaban ${S0(as[b.id])} este mes y ya van ${S0(gb[b.id])}. Ese exceso se lo estás quitando a otro fondo.`})});
     const ah=as.ahorro||0,sep=suma(enMes(G().filter(g=>esAh(g)&&bolsaDe(g)==="ahorro"),m));if(ah>0&&sep<ah*0.5&&bal<ah*0.5)out.push({n:"media",t:"No te está quedando para ahorrar",v:ah-sep,an:0,noAn:true,p:`Te tocaba separar ${S0(ah)} para ahorro este mes y llevas ${S0(sep)}. Sepáralo apenas te paguen, no al final.`})}
   const sa=a.filter(g=>!g.ing||!movs.some(i=>i.id===g.ing));
   if(sa.length)out.push({n:"media",t:"Gastos sin ingreso asignado",v:suma(sa),an:0,noAn:true,p:`${sa.length} gasto(s) no dicen de qué ingreso salieron. Edítalos para mantener el orden.`});
@@ -459,7 +460,7 @@ function fugas(m){
 function render(){
   const [y,mo]=ym.split("-").map(Number);
   $("mesTxt").textContent=MESES[mo-1]+" "+y;
-  const a=enMes(GC(),ym),tot=suma(a),ingM=suma(enMes(I(),ym)),pt=suma(enMes(GC(),shift(ym,-1))),pc=porCat(a),ahM=suma(enMes(G().filter(esAh),ym)),bal=ingM-tot-ahM;
+  const a=enMes(GC(),ym),tot=suma(a),ingM=suma(enMes(IM(),ym)),pt=suma(enMes(GC(),shift(ym,-1))),pc=porCat(a),ahM=suma(enMes(G().filter(esAh),ym)),bal=ingM-tot-ahM;
   $("mesl").innerHTML=`<span>Este mes:</span><span>entró <b class="pos">${esc(S0(ingM))}</b></span><span>gastaste <b class="neg">${esc(S0(tot))}</b></span><span>ahorraste <b style="color:#2fd1a0">${esc(S0(ahM))}</b></span>`;
   $("kIng").textContent=S0(ingM);$("kGas").textContent=S0(tot);$("kAh").textContent=S0(ahM);
   $("kBal").textContent=(bal>0?"+":"")+S0(bal);$("kBal").className="num "+(bal<0?"neg":"pos");
@@ -483,7 +484,7 @@ function render(){
   $("mets").innerHTML=me.map(([c,v])=>`<div class="bar"><span>${esc(c)}</span><span class="t"><i style="width:${v/mm*100}%;background:var(--a)"></i></span><b>${esc(S0(v))}</b></div>`).join("")||'<p class="mute">—</p>';
   const td={};a.forEach(g=>{const k=(g.desc||g.cat).trim();td[k]=td[k]||{v:0,n:0};td[k].v+=+g.monto;td[k].n++});
   $("top").innerHTML=Object.entries(td).sort((p,q)=>q[1].v-p[1].v).slice(0,7).map(([k,o])=>`<li><span>${esc(k)} <small>× ${o.n}</small></span><b>${esc(S0(o.v))}</b></li>`).join("")||'<li class="mute">—</li>';
-  const ms=[];for(let i=5;i>=0;i--){const m=shift(ym,-i);ms.push([m,suma(enMes(I(),m)),suma(enMes(GC(),m))])}
+  const ms=[];for(let i=5;i>=0;i--){const m=shift(ym,-i);ms.push([m,suma(enMes(IM(),m)),suma(enMes(GC(),m))])}
   const m6=Math.max(...ms.flatMap(x=>[x[1],x[2]]),1);
   $("meses").innerHTML=ms.map(([m,vi,vg])=>`<div class="bar bar2"><span style="text-transform:capitalize">${MESES[+m.slice(5)-1].slice(0,3)} ${m.slice(2,4)}</span><span><span class="t" style="display:block"><i style="width:${vi/m6*100}%;background:var(--g)"></i></span><span class="t" style="display:block"><i style="width:${vg/m6*100}%;background:var(--d)"></i></span></span><b class="${vi-vg<0?"neg":"pos"}">${vi||vg?esc((vi-vg>0?"+":"")+S0(vi-vg)):"—"}</b></div>`).join("")+'<p class="mute" style="font-size:13px">Verde = ingresos · rojo = gastos · número = lo que te quedó (incluye lo que ahorraste)</p>';
   drawDia();tabla();renderRap();if(typeof resum==="function")setTimeout(resum);
@@ -492,7 +493,7 @@ function render(){
 }
 
 function renderBolsas(ingM){
-  const all=enMes(G(),ym),con=all.filter(g=>!esAh(g)),apo=all.filter(esAh),as=asignar(enMes(I(),ym)),gb=gastoBolsa(con),ab=gastoBolsa(apo),pcs=porCatB(con);
+  const all=enMes(G(),ym),con=all.filter(g=>!esAh(g)),apo=all.filter(esAh),as=asignar(enMes(IM(),ym)),gb=gastoBolsa(con),ab=gastoBolsa(apo),pcs=porCatB(con);
   const apoT=gastoBolsa(G().filter(esAh)),retT=gastoBolsa(GC());
   const L=BS().filter(b=>+b.pct>0||as[b.id]>0||gb[b.id]>0||ab[b.id]>0);
   $("bolTit").textContent=ingM?"Tu presupuesto por fondos":"Tu presupuesto por fondos (registra un ingreso para asignarlo)";
@@ -514,12 +515,13 @@ const fijoPagos=(f,m)=>enMes(G(),m).filter(g=>g.fijoId===f.id);
 function renderFijos(disp){
   const F=cfg.fijos||[],m=ym,dHoy=hoy().startsWith(m)?+hoy().slice(8):(m<hoy().slice(0,7)?99:0);
   let tot=0,pag=0,pen=0;
-  const rows=[...F].sort((a,b)=>a.dia-b.dia).map(f=>{const p=fijoPagos(f,m),pm=suma(p);tot+=+f.monto;
-    if(p.length)pag+=pm;else pen+=+f.monto;
-    const st=p.length?`<span class="st pg">Pagado ${esc(S0(pm))}</span>`:dHoy>f.dia?`<span class="st ve">Vencido</span>`:`<span class="st pe">Pendiente</span>`;
-    return`<li><span>${esc(f.desc)} ${st}<br><span class="d">Día ${+f.dia} · ${esc(f.cat)}</span></span><b>${esc(S(f.monto))}</b><span>${p.length?"":`<button data-fp="${esc(f.id)}">Pagar</button>`} <button data-fx="${esc(f.id)}" aria-label="Quitar ${esc(f.desc)}">✕</button></span></li>`}).join("");
+  const okM=(cfg.fijosOk||{})[m]||[];
+  const rows=[...F].sort((a,b)=>a.dia-b.dia).map(f=>{const p=fijoPagos(f,m),pm=suma(p),ya=!p.length&&okM.includes(f.id);tot+=+f.monto;
+    if(p.length)pag+=pm;else if(ya)pag+=+f.monto;else pen+=+f.monto;
+    const st=p.length?`<span class="st pg">Pagado ${esc(S0(pm))}</span>`:ya?`<button class="st pg" data-fu="${esc(f.id)}" title="Tocar para desmarcar" style="min-height:0;border:0">Ya pagado ✓</button>`:dHoy>f.dia?`<span class="st ve">Vencido</span>`:`<span class="st pe">Pendiente</span>`;
+    return`<li><span>${esc(f.desc)} ${st}<br><span class="d">Día ${+f.dia} · ${esc(f.cat)}</span></span><b>${esc(S(f.monto))}</b><span>${p.length||ya?"":`<button data-fp="${esc(f.id)}">Pagar</button> <button data-fy="${esc(f.id)}" title="Ya lo pagaste antes, no descuenta plata">Ya pagado</button>`} <button data-fx="${esc(f.id)}" aria-label="Quitar ${esc(f.desc)}">✕</button></span></li>`}).join("");
   $("fijos").innerHTML=rows||'<li class="mute" style="display:block">Aún no tienes gastos fijos. Agrega luz, agua, internet, celular, cuotas, colegio… y la app te dirá qué falta pagar cada mes.</li>';
-  $("fijRes").innerHTML=F.length?`<span>Comprometido: <b>${esc(S0(tot))}</b></span><span class="pos">Pagado: <b>${esc(S0(pag))}</b></span><span class="neg">Falta: <b>${esc(S0(pen))}</b></span>`:"";
+  $("fijRes").innerHTML=F.length?`<span>Comprometido: <b>${esc(S0(tot))}</b></span><span class="pos">Pagado: <b>${esc(S0(pag))}</b></span><span class="neg">Falta: <b>${esc(S0(pen))}</b></span>${pen>0?`<button id="todosYa" style="min-height:38px;font-size:14px">Marcar todos como ya pagados este mes</button>`:""}`:"";
   const dp=(cfg.deudas||[]).filter(d=>estadoDeuda(d).saldo>0.5&&!enMes(G(),m).some(g=>g.deudaId===d.id)).reduce((a,d)=>a+Math.min(+d.cuota,estadoDeuda(d).saldo),0),tp=pen+dp;
   $("pend").innerHTML=tp>0&&m===hoy().slice(0,7)?`Te faltan pagar <b class="neg">${esc(S0(tp))}</b> este mes (${pen?"fijos "+esc(S0(pen)):""}${pen&&dp?" + ":""}${dp?"cuotas "+esc(S0(dp)):""}) → lo libre de verdad es <b>${esc(S(disp-tp))}</b>`:"";
 }
@@ -624,7 +626,7 @@ async function borrar(id){
 let cfgT;function guardarCfg(){clearTimeout(cfgT);cfgT=setTimeout(async()=>{
   if(local){saveLocal();return}
   if(!cfgLoaded)return;
-  try{await db.doc(`data/users/${uid}/lists/cfg/main`).set({pres:{...cfg.pres},bolsas:cfg.bolsas.map(b=>({...b})),map:{...cfg.map},metas:cfg.metas.map(x=>({...x})),fijos:cfg.fijos.map(x=>({...x})),deudas:cfg.deudas.map(x=>({...x})),rapidos:cfg.rapidos.map(x=>({...x}))})}catch(e){toast("No se pudo guardar el tope.")}
+  try{await db.doc(`data/users/${uid}/lists/cfg/main`).set({pres:{...cfg.pres},bolsas:cfg.bolsas.map(b=>({...b})),map:{...cfg.map},metas:cfg.metas.map(x=>({...x})),fijos:cfg.fijos.map(x=>({...x})),deudas:cfg.deudas.map(x=>({...x})),fijosOk:JSON.parse(JSON.stringify(cfg.fijosOk||{})),rapidos:cfg.rapidos.map(x=>({...x}))})}catch(e){toast("No se pudo guardar el tope.")}
 },600)}
 function saveLocal(){try{localStorage.setItem("misgastos",JSON.stringify({gastos:movs,cfg}))}catch(e){}}
 
@@ -685,7 +687,7 @@ $("fCat").addEventListener("change",()=>{if(tipo==="gasto"){$("fBolsa").value=bo
 $("fBolsa").addEventListener("change",()=>{if(tipo==="gasto"&&!editId)llenarDe()});
 const cargarCfg=v=>{const bs=Array.isArray(v.bolsas)&&v.bolsas.length?DEFB.map(d=>{const s=v.bolsas.find(x=>x&&x.id===d.id);return s?{...d,pct:+s.pct||0}:{...d}}):DEFB.map(b=>({...b}));
   const arr=(x,d)=>Array.isArray(x)?x.filter(o=>o&&o.id).map(o=>({...o})):d;
-  cfg={pres:{...(v.pres||{})},bolsas:bs,map:{...(v.map||{})},metas:arr(v.metas,[]),fijos:arr(v.fijos,[]),deudas:arr(v.deudas,[]),rapidos:arr(v.rapidos,DEFRAP.map(r=>({...r})))}};
+  cfg={pres:{...(v.pres||{})},bolsas:bs,map:{...(v.map||{})},metas:arr(v.metas,[]),fijos:arr(v.fijos,[]),deudas:arr(v.deudas,[]),fijosOk:(v.fijosOk&&typeof v.fijosOk==="object")?JSON.parse(JSON.stringify(v.fijosOk)):{},rapidos:arr(v.rapidos,DEFRAP.map(r=>({...r})))}};
 
 $("exp").onclick=async()=>{
   const t=JSON.stringify({app:"misgastos",v:1,fecha:hoy(),movs,cfg});
@@ -727,7 +729,11 @@ function rapido(desc,monto,cat,extra){
 let lastAdd=null;
 $("fjF").addEventListener("submit",e=>{e.preventDefault();const m=Math.round(parseFloat($("fjM").value)*100)/100,d=Math.min(31,Math.max(1,parseInt($("fjDia").value)||1));if(!(m>0))return;
   cfg.fijos.push({id:uid2("f"),desc:$("fjD").value.trim()||"Gasto fijo",monto:m,dia:d,cat:$("fjC").value});$("fjD").value="";$("fjM").value="";$("fjDia").value="";render();guardarCfg();toast("Gasto fijo agregado")});
+const marcaYa=(ids,on)=>{cfg.fijosOk=cfg.fijosOk||{};const a=new Set(cfg.fijosOk[ym]||[]);ids.forEach(i=>on?a.add(i):a.delete(i));cfg.fijosOk[ym]=[...a];render();guardarCfg()};
+$("fijRes").addEventListener("click",e=>{if(!e.target.closest("#todosYa"))return;const ids=cfg.fijos.filter(f=>!fijoPagos(f,ym).length).map(f=>f.id);marcaYa(ids,true);toast("Marcados como ya pagados. No se descontó plata.")});
 $("fijos").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.fy){marcaYa([b.dataset.fy],true);toast("Marcado como ya pagado. No se descontó plata.");return}
+  if(b.dataset.fu){marcaYa([b.dataset.fu],false);toast("Desmarcado: vuelve a pendiente.");return}
   if(b.dataset.fx){const f=cfg.fijos.find(x=>x.id===b.dataset.fx);if(!f)return;if(borrar.fx!==f.id){borrar.fx=f.id;toast(`Pulsa ✕ otra vez para quitar "${f.desc}" de tus fijos.`);setTimeout(()=>borrar.fx=null,5000);return}
     borrar.fx=null;cfg.fijos=cfg.fijos.filter(x=>x.id!==f.id);render();guardarCfg();toast("Gasto fijo quitado")}
   if(b.dataset.fp){const f=cfg.fijos.find(x=>x.id===b.dataset.fp);if(!f)return;
