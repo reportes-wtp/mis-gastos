@@ -359,7 +359,7 @@ const ICATS=["Saldo inicial (lo que ya tenía)","Sueldo","Bono / gratificación"
 const COL=Object.fromEntries(CATS),$=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const S=n=>"S/ "+(+n||0).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2});
-const S0=n=>(n<0?"-":"")+"S/ "+Math.round(Math.abs(+n||0)).toLocaleString("es-PE");
+const S0=n=>{const v=Math.round(Math.abs(+n||0)*100)/100,d=v%1>0.0001?2:0;return(n<0?"-":"")+"S/ "+v.toLocaleString("es-PE",{minimumFractionDigits:d,maximumFractionDigits:d})};
 const pad=n=>String(n).padStart(2,"0");
 const hoy=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
 const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","setiembre","octubre","noviembre","diciembre"];
