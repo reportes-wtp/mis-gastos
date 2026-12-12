@@ -714,6 +714,8 @@ $("imp").onchange=async e=>{
     for(const m of nuevos){if(m.ing==="auto")m.ing=sugerido(bolsaDe(m));if(!movs.some(x=>x.id===m.id)){n++;if(local)movs.push(m);else await guardar(m)}}
     let extra="";
     if(d.parcial&&d.cfg){["fijos","metas","deudas"].forEach(k=>{(d.cfg[k]||[]).forEach(o=>{if(o&&o.id&&!cfg[k].some(x=>x.id===o.id)){cfg[k].push({...o});extra=" gastos fijos, metas o deudas nuevos"}})});
+      if(Array.isArray(d.cfg.bolsas)){d.cfg.bolsas.forEach(o=>{const b=o&&cfg.bolsas.find(x=>x.id===o.id);if(b&&typeof o.pct==="number"){b.pct=Math.max(0,Math.min(100,o.pct));extra=" gastos fijos, metas, deudas o ajustes nuevos"}});renderCfg();llenarBolsas()}
+      Object.entries(d.cfg.pres||{}).forEach(([c,x])=>{if(!(c in cfg.pres)&&+x>0){cfg.pres[c]=+x;extra=" gastos fijos, metas, deudas o ajustes nuevos"}});
       Object.entries(d.cfg.fijosOk||{}).forEach(([mm,ids])=>{if(Array.isArray(ids)){cfg.fijosOk=cfg.fijosOk||{};cfg.fijosOk[mm]=[...new Set([...(cfg.fijosOk[mm]||[]),...ids])]}});render();guardarCfg()}
     else if(d.cfg){const tiene=(cfg.fijos.length+cfg.metas.length+cfg.deudas.length+Object.keys(cfg.pres).length)>0;
       if(!tiene){cargarCfg(d.cfg);renderCfg();llenarBolsas();guardarCfg()}
