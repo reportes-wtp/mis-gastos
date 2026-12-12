@@ -424,7 +424,9 @@ function setTipo(t){
   $("form").classList.toggle("ing",ing);
   $("wDe").hidden=ing;$("wFijo").hidden=ing;$("wBolsa").hidden=ing;$("wDest").hidden=!ing;$("wRes").hidden=!ing;
   llenarBolsas();
+  const prevC=$("fCat").value;if(prevC)setTipo["last_"+(ing?"g":"i")]=prevC;
   $("fCat").innerHTML=(ing?ICATS:CATS.map(c=>c[0])).map(c=>`<option>${esc(c)}</option>`).join("");
+  const keep=setTipo["last_"+(ing?"i":"g")];if(keep&&[...$("fCat").options].some(o=>o.value===keep))$("fCat").value=keep;
   $("lCat").textContent=ing?"Tipo de ingreso":"Categoría";
   $("lDesc").textContent=ing?"De dónde viene":"Descripción";
   $("fDesc").placeholder=ing?"Ej. sueldo Bechtel diciembre, venta de…":"Ej. chicle, almuerzo, gasolina";
@@ -665,8 +667,9 @@ $("form").addEventListener("submit",e=>{
   else{g.dest=$("fDest").value||"rep";g.res=$("fRes").checked}
   guardar(g);
   if(!g.fecha.startsWith(ym)){ym=g.fecha.slice(0,7);render()}
-  let msg=old?"Cambios guardados":(ing?"Ingreso agregado: ":"Gasto agregado: ")+S(monto);
+  let msg=old?"Cambios guardados":(ing?"Ingreso agregado: ":"Gasto agregado: ")+S(monto)+" · "+g.cat;
   if(!ing&&!old&&g.ing){const s=(fondos().f[g.ing]||{}).saldo;if(s!=null&&local)msg+=" · queda "+S(s)}
+  if(ing&&!old)setTimeout(()=>{setTipo("gasto");metaVis()},0);
   salirEdit();$("fMonto").value="";$("fDesc").value="";$("fFijo").checked=false;$("fRes").checked=false;$("fDest").value="rep";$("fMonto").focus();
   toast(msg);
 });
