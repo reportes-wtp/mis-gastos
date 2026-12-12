@@ -527,7 +527,7 @@ function renderFijos(disp){
     return`<li><span>${esc(f.desc)}<br><span class="d">Día ${+f.dia} · ${esc(f.cat)}</span> ${st}</span><b>${esc(S(f.monto))}</b><span>${p.length||ya?"":`<button data-fp="${esc(f.id)}">Pagar</button> <button data-fy="${esc(f.id)}" title="Ya lo pagaste antes, no descuenta plata">Ya pagado</button>`} <button data-fx="${esc(f.id)}" aria-label="Quitar ${esc(f.desc)}">✕</button></span></li>`}).join("");
   $("fijos").innerHTML=rows||'<li class="mute" style="display:block">Aún no tienes gastos fijos. Agrega luz, agua, internet, celular, cuotas, colegio… y la app te dirá qué falta pagar cada mes.</li>';
   $("fijRes").innerHTML=F.length?`<span>Comprometido: <b>${esc(S0(tot))}</b></span><span class="pos">Pagado: <b>${esc(S0(pag))}</b></span><span class="neg">Falta: <b>${esc(S0(pen))}</b></span>${pen>0?`<button id="todosYa" style="min-height:38px;font-size:14px">Marcar todos como ya pagados este mes</button>`:""}`:"";
-  const dp=(cfg.deudas||[]).filter(d=>estadoDeuda(d).saldo>0.5&&!enMes(G(),m).some(g=>g.deudaId===d.id)).reduce((a,d)=>a+Math.min(+d.cuota,estadoDeuda(d).saldo),0),tp=pen+dp;
+  const dp=(cfg.deudas||[]).filter(d=>estadoDeuda(d).saldo>0.5&&!okM.includes(d.id)&&!enMes(G(),m).some(g=>g.deudaId===d.id)).reduce((a,d)=>a+Math.min(+d.cuota,estadoDeuda(d).saldo),0),tp=pen+dp;
   $("pend").innerHTML=tp>0&&m===hoy().slice(0,7)?`Te faltan pagar <b class="neg">${esc(S0(tp))}</b> este mes (${pen?"fijos "+esc(S0(pen)):""}${pen&&dp?" + ":""}${dp?"cuotas "+esc(S0(dp)):""}) → lo libre de verdad es <b>${esc(S(disp-tp))}</b>`:"";
 }
 function estadoDeuda(d){
@@ -541,16 +541,16 @@ function renderDeudas(disp){
   const D=cfg.deudas||[],mAct=hoy().slice(0,7),dH=+hoy().slice(8);let tot=0,cuo=0,iF=0,maxF=0;
   const act=D.map(d=>({d,e:estadoDeuda(d)}));
   $("deudas").innerHTML=act.length?act.map(({d,e})=>{
-    const pagada=e.saldo<=0.5,pm=enMes(G(),mAct).filter(g=>g.deudaId===d.id),pct=Math.min(100,e.pagado/(e.pagado+e.saldo||1)*100);
-    if(!pagada){tot+=e.saldo;cuo+=+d.cuota;iF+=e.iF;if(e.n!==Infinity)maxF=Math.max(maxF,e.n+(pm.length?1:0))}
-    const st=pagada?'<span class="st pg">Pagada ✓</span>':pm.length?`<span class="st pg">Cuota pagada ${esc(S0(suma(pm)))}</span>`:dH>+d.dia?'<span class="st ve">Cuota vencida</span>':'<span class="st pe">Cuota pendiente</span>';
+    const ya=((cfg.fijosOk||{})[mAct]||[]).includes(d.id),pagada=e.saldo<=0.5,pm=enMes(G(),mAct).filter(g=>g.deudaId===d.id),pct=Math.min(100,e.pagado/(e.pagado+e.saldo||1)*100);
+    const pagoMes=pm.length||ya;if(!pagada){tot+=e.saldo;cuo+=+d.cuota;iF+=e.iF;if(e.n!==Infinity)maxF=Math.max(maxF,e.n+(pagoMes?1:0))}
+    const st=pagada?'<span class="st pg">Pagada ✓</span>':pm.length?`<span class="st pg">Cuota pagada ${esc(S0(suma(pm)))}</span>`:ya?`<button class="st pg" data-du="${esc(d.id)}" title="Tocar para desmarcar" style="min-height:0;border:0">Cuota ya pagada ✓</button>`:dH>+d.dia?'<span class="st ve">Cuota vencida</span>':'<span class="st pe">Cuota pendiente</span>';
     let fin="";if(!pagada){if(e.n===Infinity)fin='<span class="neg">Con esa cuota no terminas nunca: no alcanza ni para los intereses.</span>';
-      else{const k=e.n-(pm.length?0:1);fin=`Terminas en ${e.n} cuota(s) más, hacia <b>${esc(mesTxt(shift(mAct,pm.length?e.n:k)))}</b>.`}}
+      else{const k=e.n-(pagoMes?0:1);fin=`Terminas en ${e.n} cuota(s) más, hacia <b>${esc(mesTxt(shift(mAct,pagoMes?e.n:k)))}</b>.`}}
     return`<div class="mc" style="border-left-color:${pagada?"#2fd1a0":"var(--d)"}"><div class="top"><h3>${esc(d.nombre)}</h3>${st}</div>
     <div class="num ${pagada?"pos":"neg"}">${esc(S(e.saldo))} <small>${pagada?"":"debes"}</small></div>
     <div class="meter"><i style="width:${pct}%"></i></div>
     <p>Pagado ${esc(S0(e.pagado))} (${pct.toFixed(0)}%) · cuota ${esc(S0(d.cuota))} el día ${+d.dia}${+d.tasa>0?` · TEA ${+d.tasa}%`:""}<br>${fin}${!pagada&&+d.tasa>0&&e.n!==Infinity?`<br>Intereses que aún pagarás: ≈ <b class="neg">${esc(S0(e.iF))}</b>`:""}${e.ip>0.5?` · ya pagaste ≈ ${esc(S0(e.ip))} en intereses`:""}</p>
-    <div class="btns">${pagada?"":`<button data-dp="${esc(d.id)}">Pagar cuota</button><button data-da="${esc(d.id)}">Adelantar pago</button>`}<button data-dx="${esc(d.id)}" aria-label="Quitar deuda ${esc(d.nombre)}">Quitar</button></div></div>`}).join("")
+    <div class="btns">${pagada?"":`${pagoMes?"":`<button data-dp="${esc(d.id)}">Pagar cuota</button><button data-dy="${esc(d.id)}">Ya pagada</button>`}<button data-da="${esc(d.id)}">Adelantar pago</button>`}<button data-dx="${esc(d.id)}" aria-label="Quitar deuda ${esc(d.nombre)}">Quitar</button></div></div>`}).join("")
     :'<div class="mc" style="border-color:var(--mute)"><p>No tienes deudas registradas. Si tienes un préstamo, compras en cuotas o le debes a alguien, agrégalo aquí abajo.</p></div>';
   const vivas=act.filter(x=>x.e.saldo>0.5);let rec="";
   if(vivas.length>1){const conT=vivas.filter(x=>+x.d.tasa>0);const p=conT.length?conT.sort((a,b)=>b.d.tasa-a.d.tasa)[0]:vivas.sort((a,b)=>a.e.saldo-b.e.saldo)[0];
@@ -713,7 +713,8 @@ $("imp").onchange=async e=>{
     const nuevos=limpiar(d.movs).filter(m=>m.id);let n=0;
     for(const m of nuevos){if(m.ing==="auto")m.ing=sugerido(bolsaDe(m));if(!movs.some(x=>x.id===m.id)){n++;if(local)movs.push(m);else await guardar(m)}}
     let extra="";
-    if(d.parcial&&d.cfg){["fijos","metas","deudas"].forEach(k=>{(d.cfg[k]||[]).forEach(o=>{if(o&&o.id&&!cfg[k].some(x=>x.id===o.id)){cfg[k].push({...o});extra=" gastos fijos, metas o deudas nuevos"}})});render();guardarCfg()}
+    if(d.parcial&&d.cfg){["fijos","metas","deudas"].forEach(k=>{(d.cfg[k]||[]).forEach(o=>{if(o&&o.id&&!cfg[k].some(x=>x.id===o.id)){cfg[k].push({...o});extra=" gastos fijos, metas o deudas nuevos"}})});
+      Object.entries(d.cfg.fijosOk||{}).forEach(([mm,ids])=>{if(Array.isArray(ids)){cfg.fijosOk=cfg.fijosOk||{};cfg.fijosOk[mm]=[...new Set([...(cfg.fijosOk[mm]||[]),...ids])]}});render();guardarCfg()}
     else if(d.cfg){const tiene=(cfg.fijos.length+cfg.metas.length+cfg.deudas.length+Object.keys(cfg.pres).length)>0;
       if(!tiene){cargarCfg(d.cfg);renderCfg();llenarBolsas();guardarCfg()}
       else{const v={...d.cfg};["fijos","metas","deudas"].forEach(k=>{(v[k]||[]).forEach(o=>{if(o&&o.id&&!cfg[k].some(x=>x.id===o.id))cfg[k].push({...o})})});Object.entries(v.pres||{}).forEach(([c,x])=>{if(!(c in cfg.pres))cfg.pres[c]=x});render();guardarCfg()}}
@@ -734,7 +735,7 @@ function rapido(desc,monto,cat,extra){
 let lastAdd=null;
 $("fjF").addEventListener("submit",e=>{e.preventDefault();const m=Math.round(parseFloat($("fjM").value)*100)/100,d=Math.min(31,Math.max(1,parseInt($("fjDia").value)||1));if(!(m>0))return;
   cfg.fijos.push({id:uid2("f"),desc:$("fjD").value.trim()||"Gasto fijo",monto:m,dia:d,cat:$("fjC").value});$("fjD").value="";$("fjM").value="";$("fjDia").value="";render();guardarCfg();toast("Gasto fijo agregado")});
-const marcaYa=(ids,on)=>{cfg.fijosOk=cfg.fijosOk||{};const a=new Set(cfg.fijosOk[ym]||[]);ids.forEach(i=>on?a.add(i):a.delete(i));cfg.fijosOk[ym]=[...a];render();guardarCfg()};
+const marcaYa=(ids,on,mm)=>{mm=mm||ym;cfg.fijosOk=cfg.fijosOk||{};const a=new Set(cfg.fijosOk[mm]||[]);ids.forEach(i=>on?a.add(i):a.delete(i));cfg.fijosOk[mm]=[...a];render();guardarCfg()};
 $("fijRes").addEventListener("click",e=>{if(!e.target.closest("#todosYa"))return;const ids=cfg.fijos.filter(f=>!fijoPagos(f,ym).length).map(f=>f.id);marcaYa(ids,true);toast("Marcados como ya pagados. No se descontó plata.")});
 $("fijos").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.fy){marcaYa([b.dataset.fy],true);toast("Marcado como ya pagado. No se descontó plata.");return}
@@ -749,6 +750,8 @@ let pagoFijo=null,pagoDeuda=null;
 $("dF").addEventListener("submit",e=>{e.preventDefault();const t=Math.round(parseFloat($("dT").value)*100)/100,c=Math.round(parseFloat($("dC").value)*100)/100,dd=Math.min(31,Math.max(1,parseInt($("dD").value)||1));if(!(t>0&&c>0))return;
   cfg.deudas.push({id:uid2("d"),nombre:$("dN").value.trim()||"Deuda",total:t,cuota:c,dia:dd,tasa:+$("dTa").value||0,inicio:hoy()});["dN","dT","dC","dD","dTa"].forEach(k=>$(k).value="");e.target.closest("details").open=false;render();guardarCfg();toast("Deuda agregada")});
 $("deudas").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.dy){marcaYa([b.dataset.dy],true,hoy().slice(0,7));toast("Cuota marcada como ya pagada. No se descontó plata ni baja el saldo.");return}
+  if(b.dataset.du){marcaYa([b.dataset.du],false,hoy().slice(0,7));toast("Desmarcada: la cuota vuelve a pendiente.");return}
   if(b.dataset.dx){const d=cfg.deudas.find(x=>x.id===b.dataset.dx);if(!d)return;if(borrar.dx!==d.id){borrar.dx=d.id;toast(`Pulsa Quitar otra vez para borrar "${d.nombre}". Sus pagos quedan registrados como gastos.`);setTimeout(()=>borrar.dx=null,5000);return}
     borrar.dx=null;cfg.deudas=cfg.deudas.filter(x=>x.id!==d.id);render();guardarCfg();return}
   const id=b.dataset.dp||b.dataset.da;if(!id)return;const d=cfg.deudas.find(x=>x.id===id);if(!d)return;const e2=estadoDeuda(d);
