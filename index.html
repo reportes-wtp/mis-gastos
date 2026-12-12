@@ -302,6 +302,14 @@ td.ac{white-space:nowrap;text-align:right}
 td.ac button{min-height:36px;padding:0 10px;font-size:14px;margin-left:4px}
 .tag{font-size:12px;background:var(--bg3);border-radius:6px;padding:1px 7px;margin-left:6px;color:var(--c)}
 .vacio{padding:30px 0;color:var(--mute)}
+.movl{list-style:none;padding:0;margin:0}
+.movl li{background:var(--bg2);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.movl .r1{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.movl .ds{font-weight:600}
+.movl .r1 b{font-family:"Red Hat Display";white-space:nowrap;font-size:17px}
+.movl .r2{font-size:13px;color:var(--mute);margin-top:3px}
+.movl .r3{display:flex;gap:8px;margin-top:8px}
+.movl .r3 button{min-height:36px;padding:0 14px;font-size:14px}
 </style>
 <section class="mov" data-tab="movimientos"><div class="w">
   <h2>Movimientos del mes</h2>
@@ -611,7 +619,11 @@ function tabla(){
   const q=$("q").value.trim().toLowerCase(),qc=$("qCat").value,qt=$("qTipo").value,byId=Object.fromEntries(I().map(i=>[i.id,i]));
   const a=enMes(movs,ym).filter(g=>(!qt||(qt==="ingreso")===isIng(g))&&(!qc||g.cat===qc)&&(!q||(g.desc||"").toLowerCase().includes(q))).sort((p,r)=>r.fecha.localeCompare(p.fecha)||(r.ts||0)-(p.ts||0));
   const ti=suma(a.filter(isIng)),tg=suma(a.filter(m=>!isIng(m)));
-  $("tabla").innerHTML=a.length?`<table class="stack"><thead><tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Sale de / pago</th><th style="text-align:right">Monto</th><th></th></tr></thead><tbody>${a.map(g=>{const ing=isIng(g),src=byId[g.ing];return`<tr><td>${esc(fmtF(g.fecha))}</td><td>${esc(g.desc||"—")}${g.fijo?'<span class="tag">fijo</span>':""}</td><td><span style="color:${ing?"var(--g)":COL[g.cat]||"#ccc"}">●</span> ${esc(g.cat)}<br><small>${esc(ing?destTxt(g):""+((bolsaById(bolsaDe(g))||{}).nombre||""))}</small></td><td>${ing?"Ingreso · "+esc(g.metodo):(src?esc(src.desc||src.cat):'<span class="neg">Sin asignar</span>')+" · "+esc(g.metodo)}</td><td class="m ${ing?"pos":""}">${ing?"+":"-"}${esc(S(g.monto))}</td><td class="ac"><button data-e="${esc(g.id)}">Editar</button><button data-d="${esc(g.id)}" aria-label="Borrar">✕</button></td></tr>`}).join("")}</tbody></table><p class="mute">${a.length} movimiento(s) · ingresos <span class="pos">${esc(S(ti))}</span> · gastos <span class="neg">${esc(S(tg))}</span></p>`
+  $("tabla").innerHTML=a.length?`<ul class="movl">${a.map(g=>{const ing=isIng(g),src=byId[g.ing],bo=(bolsaById(bolsaDe(g))||{}).nombre||"";
+    return`<li><div class="r1"><span class="ds">${esc(g.desc||g.cat)}${g.fijo?'<span class="tag">fijo</span>':""}</span><b class="${ing?"pos":"neg"}">${ing?"+":"-"}${esc(S(g.monto))}</b></div>
+    <div class="r2"><span style="color:${ing?"var(--g)":COL[g.cat]||"#ccc"}">●</span> ${esc(fmtF(g.fecha))} · ${esc(g.cat)} · ${esc(g.metodo)}</div>
+    <div class="r2">${ing?(String(g.cat).startsWith("Saldo inicial")?"Plata que ya tenías":esc(destTxt(g))):"Sale de: "+(src?esc(src.desc||src.cat):'<span class="neg">sin asignar</span>')+" · "+esc(bo)}</div>
+    <div class="r3"><button data-e="${esc(g.id)}">Editar</button><button data-d="${esc(g.id)}" aria-label="Borrar">✕</button></div></li>`}).join("")}</ul><p class="mute">${a.length} movimiento(s) · ingresos <span class="pos">${esc(S(ti))}</span> · gastos <span class="neg">${esc(S(tg))}</span></p>`
     :`<div class="vacio">No hay movimientos${q||qc||qt?" con ese filtro":" en este mes"}.</div>`;
 }
 
