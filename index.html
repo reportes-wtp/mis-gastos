@@ -359,10 +359,10 @@ const CATS=[
  ["Mercado / víveres","#4fc1c6"],["Comida fuera / delivery","#e8452c"],["Snacks / antojos","#ff6f91"],["Transporte / combustible","#f7e463"],
  ["Vivienda y servicios","#3b4fd8"],["Suscripciones","#c86bfa"],["Familia / hijas","#7be08a"],
  ["Salud","#5aa9ff"],["Educación","#9fd8ff"],["Ofrendas / donaciones","#ffd1a8"],["Ocio / salidas","#ff8fb1"],
- ["Compras / ropa","#ffb347"],["Deudas / créditos","#b0b8d9"],["Emergencia / imprevisto","#ff5a3c"],["Ahorro / inversión","#2fd1a0"],["Otros","#6e7bb0"]];
+ ["Compras / ropa","#ffb347"],["Deudas / créditos","#b0b8d9"],["Viajes / paseos","#ff9e4a"],["Emergencia / imprevisto","#ff5a3c"],["Ahorro / inversión","#2fd1a0"],["Otros","#6e7bb0"]];
 const DEFB=[{id:"fijos",nombre:"Fondo de gastos fijos",pct:50,col:"#3b4fd8"},{id:"ocio",nombre:"Fondo de ocio",pct:20,col:"#f7e463"},{id:"emerg",nombre:"Fondo de emergencia",pct:10,col:"#e8452c"},{id:"ahorro",nombre:"Fondo de ahorro",pct:20,col:"#2fd1a0"}];
 const DEFMAP={"Mercado / víveres":"fijos","Transporte / combustible":"fijos","Vivienda y servicios":"fijos","Familia / hijas":"fijos","Salud":"fijos","Educación":"fijos","Ofrendas / donaciones":"fijos","Deudas / créditos":"fijos",
- "Comida fuera / delivery":"ocio","Snacks / antojos":"ocio","Suscripciones":"ocio","Ocio / salidas":"ocio","Compras / ropa":"ocio","Otros":"ocio","Emergencia / imprevisto":"emerg","Ahorro / inversión":"ahorro"};
+ "Comida fuera / delivery":"ocio","Snacks / antojos":"ocio","Suscripciones":"ocio","Ocio / salidas":"ocio","Compras / ropa":"ocio","Otros":"ocio","Viajes / paseos":"fijos","Emergencia / imprevisto":"emerg","Ahorro / inversión":"ahorro"};
 const ACUM=["emerg","ahorro"];
 const ICATS=["Saldo inicial (lo que ya tenía)","Sueldo","Bono / gratificación","Trabajo extra / freelance","Venta","Préstamo recibido","Devolución","Regalo","Otros ingresos"];
 const COL=Object.fromEntries(CATS),$=id=>document.getElementById(id);
@@ -529,13 +529,13 @@ function renderBolsas(ingM){
 }
 const fijoPagos=(f,m)=>enMes(G(),m).filter(g=>g.fijoId===f.id);
 function renderFijos(disp){
-  const F=cfg.fijos||[],m=ym,dHoy=hoy().startsWith(m)?+hoy().slice(8):(m<hoy().slice(0,7)?99:0);
+  const F=(cfg.fijos||[]).filter(f=>!f.solo||f.solo===ym),m=ym,dHoy=hoy().startsWith(m)?+hoy().slice(8):(m<hoy().slice(0,7)?99:0);
   let tot=0,pag=0,pen=0;
   const okM=(cfg.fijosOk||{})[m]||[];
   const rows=[...F].sort((a,b)=>a.dia-b.dia).map(f=>{const p=fijoPagos(f,m),pm=suma(p),ya=!p.length&&okM.includes(f.id);tot+=+f.monto;
     if(p.length)pag+=pm;else if(ya)pag+=+f.monto;else pen+=+f.monto;
     const st=p.length?`<span class="st pg">Pagado ${esc(S0(pm))}</span>`:ya?`<button class="st pg" data-fu="${esc(f.id)}" title="Tocar para desmarcar" style="min-height:0;border:0">Ya pagado ✓</button>`:dHoy>f.dia?`<span class="st ve">Vencido</span>`:`<span class="st pe">Pendiente</span>`;
-    return`<li><span>${esc(f.desc)}<br><span class="d">Día ${+f.dia} · ${esc(f.cat)}</span> ${st}</span><b>${esc(S(f.monto))}</b><span>${p.length?"":ya?`<button data-fu="${esc(f.id)}">Desmarcar</button>`:`<button data-fp="${esc(f.id)}">Pagar</button> <button data-fy="${esc(f.id)}" title="Ya lo pagaste antes, no descuenta plata">Ya pagado</button>`} <button data-fx="${esc(f.id)}" aria-label="Quitar ${esc(f.desc)}">✕</button></span></li>`}).join("");
+    return`<li><span>${esc(f.desc)}<br><span class="d">Día ${+f.dia} · ${esc(f.cat)}${f.solo?" · solo "+esc(mesTxt(f.solo)):""}</span> ${st}</span><b>${esc(S(f.monto))}</b><span>${p.length?"":ya?`<button data-fu="${esc(f.id)}">Desmarcar</button>`:`<button data-fp="${esc(f.id)}">Pagar</button> <button data-fy="${esc(f.id)}" title="Ya lo pagaste antes, no descuenta plata">Ya pagado</button>`} <button data-fx="${esc(f.id)}" aria-label="Quitar ${esc(f.desc)}">✕</button></span></li>`}).join("");
   $("fijos").innerHTML=rows||'<li class="mute" style="display:block">Aún no tienes gastos fijos. Agrega luz, agua, internet, celular, cuotas, colegio… y la app te dirá qué falta pagar cada mes.</li>';
   $("fijRes").innerHTML=F.length?`<span>Comprometido: <b>${esc(S0(tot))}</b></span><span class="pos">Pagado: <b>${esc(S0(pag))}</b></span><span class="neg">Falta: <b>${esc(S0(pen))}</b></span>${pen>0?`<button id="todosYa" style="min-height:38px;font-size:14px">Marcar todos como ya pagados este mes</button>`:""}`:"";
   const dp=(cfg.deudas||[]).filter(d=>estadoDeuda(d).saldo>0.5&&!okM.includes(d.id)&&!enMes(G(),m).some(g=>g.deudaId===d.id)).reduce((a,d)=>a+Math.min(+d.cuota,estadoDeuda(d).saldo),0),tp=pen+dp;
@@ -761,7 +761,7 @@ let lastAdd=null;
 $("fjF").addEventListener("submit",e=>{e.preventDefault();const m=Math.round(parseFloat($("fjM").value)*100)/100,d=Math.min(31,Math.max(1,parseInt($("fjDia").value)||1));if(!(m>0))return;
   cfg.fijos.push({id:uid2("f"),desc:$("fjD").value.trim()||"Gasto fijo",monto:m,dia:d,cat:$("fjC").value});$("fjD").value="";$("fjM").value="";$("fjDia").value="";render();guardarCfg();toast("Gasto fijo agregado")});
 const marcaYa=(ids,on,mm)=>{mm=mm||ym;cfg.fijosOk=cfg.fijosOk||{};const a=new Set(cfg.fijosOk[mm]||[]);ids.forEach(i=>on?a.add(i):a.delete(i));cfg.fijosOk[mm]=[...a];render();guardarCfg()};
-$("fijRes").addEventListener("click",e=>{if(!e.target.closest("#todosYa"))return;const ids=cfg.fijos.filter(f=>!fijoPagos(f,ym).length).map(f=>f.id);marcaYa(ids,true);toast("Marcados como ya pagados. No se descontó plata.")});
+$("fijRes").addEventListener("click",e=>{if(!e.target.closest("#todosYa"))return;const ids=cfg.fijos.filter(f=>(!f.solo||f.solo===ym)&&!fijoPagos(f,ym).length).map(f=>f.id);marcaYa(ids,true);toast("Marcados como ya pagados. No se descontó plata.")});
 $("fijos").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.fy){marcaYa([b.dataset.fy],true);toast("Marcado como ya pagado. No se descontó plata.");return}
   if(b.dataset.fu){marcaYa([b.dataset.fu],false);toast("Desmarcado: vuelve a pendiente.");return}
