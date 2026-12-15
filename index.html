@@ -543,7 +543,10 @@ function renderFijos(disp){
 }
 function estadoDeuda(d){
   const tem=+d.tasa>0?Math.pow(1+d.tasa/100,1/12)-1:0,pagos=G().filter(g=>g.deudaId===d.id).sort((a,b)=>a.fecha.localeCompare(b.fecha)||(a.ts||0)-(b.ts||0));
-  let s=+d.total||0,ip=0;pagos.forEach(p=>{const i=s*tem;ip+=i;s=s+i-(+p.monto||0)});s=Math.max(s,0);
+  // interés por días transcurridos (año de 360 días), como calculan bancos y cajas
+  const dd=(a,b)=>Math.max(0,(new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);
+  let s=+d.total||0,ip=0,last=d.inicio||(pagos[0]&&pagos[0].fecha)||hoy();
+  pagos.forEach(p=>{const i=+d.tasa>0?s*(Math.pow(1+d.tasa/100,dd(last,p.fecha)/360)-1):0;ip+=i;s=s+i-(+p.monto||0);if(p.fecha>last)last=p.fecha});s=Math.max(s,0);
   let n=0,x=s,iF=0;const c=+d.cuota||0;
   if(s>0.5){if(c<=0||c<=x*tem)n=Infinity;else while(x>0.5&&n<600){const i=x*tem;iF+=i;x=x+i-c;n++}}
   return{saldo:s,pagado:suma(pagos),ip,n,iF,tem,pagos};
