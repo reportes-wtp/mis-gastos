@@ -509,8 +509,9 @@ function render(){
 }
 
 function renderBolsas(ingM){
-  const all=enMes(G(),ym),con=all.filter(g=>!esAh(g)),apo=all.filter(esAh),as=asignar(enMes(IM(),ym)),gb=gastoBolsa(con),ab=gastoBolsa(apo),pcs=porCatB(con);
+  const all=enMes(G(),ym),con=all.filter(g=>!esAh(g)),apo=all.filter(esAh),as=asignar(enMes(IM(),ym)),ovM=(cfg.fondoMes||{})[ym]||{},gb=gastoBolsa(con),ab=gastoBolsa(apo),pcs=porCatB(con);
   const apoT=gastoBolsa(G().filter(esAh)),retT=gastoBolsa(GC());
+  Object.entries(ovM).forEach(([id,v])=>{if(id in as&&id!=="fijos"&&typeof v==="number"){const d=as[id]-v;as[id]=v;if("fijos" in as)as.fijos+=d}});
   const L=BS().filter(b=>+b.pct>0||as[b.id]>0||gb[b.id]>0||ab[b.id]>0);
   $("bolTit").textContent=ingM?"Tu presupuesto por fondos":"Tu presupuesto por fondos (registra un ingreso para asignarlo)";
   $("bcards").innerHTML=L.map(b=>{const asg=as[b.id]||0,acu=ACUM.includes(b.id),cs=(pcs[b.id]||[]).slice(0,3);
@@ -523,7 +524,7 @@ function renderBolsas(ingM){
       <div class="acu"><small>${b.id==="emerg"?"No se toca salvo emergencia. Meta sana: 3 a 6 meses de tus gastos fijos.":"Para tus metas. Registra cada aporte con la categoría Ahorro / inversión."}</small></div></div>`}
     const g=gb[b.id]||0,q=asg-g,pct=asg?Math.min(g/asg*100,100):(g?100:0);
     return`<div class="bc" style="--bc:${b.col}"><div class="top"><h3>${esc(b.nombre)}</h3><span class="pct">${+b.pct||0}%</span></div>
-    <div class="num ${q<0?"neg":""}">${esc(S(q))}</div><small>queda de ${esc(S(asg))} · usado ${esc(S(g))}${asg?` (${(g/asg*100).toFixed(0)}%)`:""}</small>
+    <div class="num ${q<0?"neg":""}">${esc(S(q))}</div><small>queda de ${esc(S(asg))} · usado ${esc(S(g))}${asg?` (${(g/asg*100).toFixed(0)}%)`:""}${b.id in ovM?" · ajustado este mes":""}</small>
     <div class="meter"><i style="width:${pct}%;${q<0?"background:var(--d)":""}"></i></div>
     ${cs.length?`<div class="cs">${cs.map(([c,v])=>esc(c)+" "+esc(S0(v))).join(" · ")}</div>`:""}</div>`}).join("");
 }
@@ -649,7 +650,7 @@ async function borrar(id){
 let cfgT;function guardarCfg(){clearTimeout(cfgT);cfgT=setTimeout(async()=>{
   if(local){saveLocal();return}
   if(!cfgLoaded)return;
-  try{await db.doc(`data/users/${uid}/lists/cfg/main`).set({pres:{...cfg.pres},bolsas:cfg.bolsas.map(b=>({...b})),map:{...cfg.map},metas:cfg.metas.map(x=>({...x})),fijos:cfg.fijos.map(x=>({...x})),deudas:cfg.deudas.map(x=>({...x})),fijosOk:JSON.parse(JSON.stringify(cfg.fijosOk||{})),rapidos:cfg.rapidos.map(x=>({...x}))})}catch(e){toast("No se pudo guardar el tope.")}
+  try{await db.doc(`data/users/${uid}/lists/cfg/main`).set({pres:{...cfg.pres},bolsas:cfg.bolsas.map(b=>({...b})),map:{...cfg.map},metas:cfg.metas.map(x=>({...x})),fijos:cfg.fijos.map(x=>({...x})),deudas:cfg.deudas.map(x=>({...x})),fijosOk:JSON.parse(JSON.stringify(cfg.fijosOk||{})),rapidos:cfg.rapidos.map(x=>({...x})),fondoMes:JSON.parse(JSON.stringify(cfg.fondoMes||{}))})}catch(e){toast("No se pudo guardar el tope.")}
 },600)}
 function saveLocal(){try{localStorage.setItem("misgastos",JSON.stringify({gastos:movs,cfg}))}catch(e){}}
 
@@ -711,7 +712,7 @@ $("fCat").addEventListener("change",()=>{if(tipo==="gasto"){$("fBolsa").value=bo
 $("fBolsa").addEventListener("change",()=>{if(tipo==="gasto"&&!editId)llenarDe()});
 const cargarCfg=v=>{const bs=Array.isArray(v.bolsas)&&v.bolsas.length?DEFB.map(d=>{const s=v.bolsas.find(x=>x&&x.id===d.id);return s?{...d,pct:+s.pct||0}:{...d}}):DEFB.map(b=>({...b}));
   const arr=(x,d)=>Array.isArray(x)?x.filter(o=>o&&o.id).map(o=>({...o})):d;
-  cfg={pres:{...(v.pres||{})},bolsas:bs,map:{...(v.map||{})},metas:arr(v.metas,[]),fijos:arr(v.fijos,[]),deudas:arr(v.deudas,[]),fijosOk:(v.fijosOk&&typeof v.fijosOk==="object")?JSON.parse(JSON.stringify(v.fijosOk)):{},rapidos:arr(v.rapidos,DEFRAP.map(r=>({...r})))}};
+  cfg={pres:{...(v.pres||{})},bolsas:bs,map:{...(v.map||{})},metas:arr(v.metas,[]),fijos:arr(v.fijos,[]),deudas:arr(v.deudas,[]),fijosOk:(v.fijosOk&&typeof v.fijosOk==="object")?JSON.parse(JSON.stringify(v.fijosOk)):{},rapidos:arr(v.rapidos,DEFRAP.map(r=>({...r}))),fondoMes:(v.fondoMes&&typeof v.fondoMes==="object")?JSON.parse(JSON.stringify(v.fondoMes)):{}}};
 
 $("exp").onclick=async()=>{
   const t=JSON.stringify({app:"misgastos",v:1,fecha:hoy(),movs,cfg});
@@ -735,6 +736,7 @@ $("imp").onchange=async e=>{
     if(d.parcial&&d.cfg){["fijos","metas","deudas"].forEach(k=>{(d.cfg[k]||[]).forEach(o=>{if(!o||!o.id)return;const i=cfg[k].findIndex(x=>x.id===o.id),c={...o};delete c.actualizar;
         if(i<0){cfg[k].push(c);extra=" gastos fijos, metas o deudas nuevos"}else if(o.actualizar){cfg[k][i]={...cfg[k][i],...c};extra=" cambios en gastos fijos, metas o deudas"}})});
       Object.entries(d.cfg.quitar||{}).forEach(([k,ids])=>{if(["fijos","metas","deudas"].includes(k)&&Array.isArray(ids)){const n0=cfg[k].length;cfg[k]=cfg[k].filter(x=>!ids.includes(x.id));if(cfg[k].length<n0)extra=" cambios en gastos fijos, metas o deudas"}});
+      Object.entries(d.cfg.fondoMes||{}).forEach(([m,o])=>{if(/^\d{4}-\d{2}$/.test(m)&&o&&typeof o==="object"){cfg.fondoMes=cfg.fondoMes||{};cfg.fondoMes[m]={...(cfg.fondoMes[m]||{}),...o};extra=extra||" ajustes nuevos"}});
       Object.entries(d.cfg.presActualizar||{}).forEach(([c,x])=>{cfg.pres[c]=+x;extra=extra||" ajustes nuevos"});
       if(Array.isArray(d.cfg.bolsas)){d.cfg.bolsas.forEach(o=>{const b=o&&cfg.bolsas.find(x=>x.id===o.id);if(b&&typeof o.pct==="number"){b.pct=Math.max(0,Math.min(100,o.pct));extra=" gastos fijos, metas, deudas o ajustes nuevos"}});renderCfg();llenarBolsas()}
       Object.entries(d.cfg.map||{}).forEach(([c,b])=>{if(bolsaById(b)&&cfg.map[c]!==b){cfg.map[c]=b;extra=" gastos fijos, metas, deudas o ajustes nuevos"}});renderCfg();
